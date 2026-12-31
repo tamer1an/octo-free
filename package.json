@@ -1,6 +1,6 @@
 {
   "name": "github-file-tree-octofree",
-  "version": "11.1.0",
+  "version": "11.2.0",
   "description": "GitHub file tree sidebar with private repo support. Switch branches, search and download files from any repository.",
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "jest --config jest.config.cjs",
     "test:e2e": "jest --config jest.e2e.config.cjs",
-    "test:visual": "backstop test"
+    "test:visual": "backstop test --config=backstop.config.cjs"
   },
   "dependencies": {
     "react": "^18.2.0",

@@ -21,7 +21,7 @@ function apiError(response: Response): Error {
 }
 
 export const fetchBranches = async (owner: string, repo: string, token?: string): Promise<GitHubBranch[]> => {
-  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/branches`, { headers: buildHeaders(token) });
+  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/branches?per_page=100`, { headers: buildHeaders(token) });
   if (!response.ok) throw apiError(response);
   return response.json();
 };
@@ -80,13 +80,18 @@ export const validateToken = async (token: string): Promise<{ valid: boolean; lo
   return { valid: true, login: data.login, scopes };
 };
 
-// Recursively sort: folders first, then files, alphabetically
+const TYPE_SORT_RANK: Record<TreeNode['type'], number> = {
+  tree: 0,
+  blob: 1,
+  commit: 2,
+};
+
+// Recursively sort: folders first, then files, then submodules, alphabetically
 function sortTree(nodes: TreeNode[]) {
   nodes.sort((a, b) => {
-    if (a.type === b.type) {
-      return a.name.localeCompare(b.name);
-    }
-    return a.type === 'tree' ? -1 : 1;
+    const rankDiff = TYPE_SORT_RANK[a.type] - TYPE_SORT_RANK[b.type];
+    if (rankDiff !== 0) return rankDiff;
+    return a.name.localeCompare(b.name);
   });
   nodes.forEach(node => {
     if (node.children && node.children.length > 0) {

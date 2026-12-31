@@ -1,120 +1,153 @@
 import React, { useState } from 'react';
+import { TreeNode } from '../adapters/types';
+import { CS } from './theme';
 
 interface TreeItemProps {
   label: string;
-  isFolder?: boolean;
+  nodeType: TreeNode['type'];
   children?: React.ReactNode;
   onClick?: () => void;
   onIconClick?: (e: React.MouseEvent) => void;
+  github1sUrl?: string | null;
   additions?: number;
   deletions?: number;
 }
 
-const TreeItem: React.FC<TreeItemProps> = ({ label, isFolder, children, onClick, onIconClick, additions, deletions }) => {
+const TreeItem: React.FC<TreeItemProps> = ({
+  label,
+  nodeType,
+  children,
+  onClick,
+  onIconClick,
+  github1sUrl,
+  additions,
+  deletions,
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [hover, setHover] = useState(false);
-  const [dlHover, setDlHover] = useState(false);
 
-  const cs = {
-    folder:    '#ffbf69',
-    file:      '#c9b8ff',
-    bgHover:   'rgba(255,160,50,0.12)',
-    border:    'rgba(255,160,50,0.22)',
-    indent:    'rgba(255,160,50,0.18)',
-    font:      "'Nunito', sans-serif",
-  };
+  const isTree = nodeType === 'tree';
+  const isBlob = nodeType === 'blob';
+  const isSubmodule = nodeType === 'commit';
+
+  const icon = isSubmodule ? '📦' : isTree ? (isOpen ? '📂' : '📁') : '📄';
+  const color = isSubmodule ? CS.submodule : isTree ? CS.folder : CS.file;
 
   return (
     <div style={{ marginLeft: '10px', marginTop: '3px', userSelect: 'none' }}>
       <div
+        className="octo-tree-row"
+        title={isSubmodule ? `${label} (git submodule)` : undefined}
         style={{
-          cursor: 'pointer',
+          cursor: isSubmodule ? 'default' : 'pointer',
           display: 'flex',
           alignItems: 'center',
           padding: '5px 8px',
           borderRadius: '9px',
-          backgroundColor: hover ? cs.bgHover : 'transparent',
-          border: `1px solid ${hover ? cs.border : 'transparent'}`,
+          backgroundColor: hover && !isSubmodule ? CS.bgHover : 'transparent',
+          border: `1px solid ${hover && !isSubmodule ? CS.rowBorder : 'transparent'}`,
           transition: 'background-color 0.15s, border-color 0.15s',
-          fontFamily: cs.font,
+          fontFamily: CS.font,
           fontWeight: 600,
           fontSize: '13px',
-          color: isFolder ? cs.folder : cs.file,
+          color,
           gap: '6px',
         }}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         onClick={() => {
-          if (isFolder) setIsOpen(!isOpen);
-          else if (onClick) onClick();
+          if (isTree) setIsOpen(!isOpen);
+          else if (isBlob && onClick) onClick();
         }}
       >
-        {/* Expand chevron for folders */}
-        {isFolder && (
-          <span style={{
-            fontSize: '10px',
-            opacity: 0.6,
-            transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)',
-            transition: 'transform 0.15s ease',
-            flexShrink: 0,
-            color: cs.folder,
-          }}>▶</span>
+        {isTree && (
+          <span
+            style={{
+              fontSize: '10px',
+              opacity: 0.6,
+              transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+              transition: 'transform 0.15s ease',
+              flexShrink: 0,
+              color: CS.folder,
+            }}
+          >
+            ▶
+          </span>
         )}
 
-        {/* File/folder icon */}
-        <span style={{ fontSize: '15px', flexShrink: 0 }}>
-          {isFolder ? (isOpen ? '📂' : '📁') : '📄'}
-        </span>
+        <span style={{ fontSize: '15px', flexShrink: 0 }}>{icon}</span>
 
-        {/* Label */}
-        <span style={{
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          flex: 1,
-          minWidth: 0,
-        }}>
+        <span
+          style={{
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            flex: 1,
+            minWidth: 0,
+          }}
+        >
           {label}
         </span>
 
-        {/* PR diff stats — files only, when the tree is scoped to a pull request */}
-        {!isFolder && (additions !== undefined || deletions !== undefined) && (
-          <span style={{ display: 'flex', gap: '5px', flexShrink: 0, fontSize: '11px', fontWeight: 700, fontFamily: cs.font }}>
+        {isBlob && (additions !== undefined || deletions !== undefined) && (
+          <span
+            style={{
+              display: 'flex',
+              gap: '5px',
+              flexShrink: 0,
+              fontSize: '11px',
+              fontWeight: 700,
+              fontFamily: CS.font,
+            }}
+          >
             {!!additions && <span style={{ color: '#4ade80' }}>+{additions}</span>}
             {!!deletions && <span style={{ color: '#ff6b6b' }}>-{deletions}</span>}
           </span>
         )}
 
-        {/* Download button — files only, shows on row hover */}
-        {!isFolder && hover && (
-          <span
-            title="Download"
-            onMouseEnter={() => setDlHover(true)}
-            onMouseLeave={() => setDlHover(false)}
-            onClick={e => { e.stopPropagation(); if (onIconClick) onIconClick(e); }}
-            style={{
-              flexShrink: 0,
-              fontSize: '13px',
-              opacity: dlHover ? 1 : 0.55,
-              transition: 'opacity 0.15s, transform 0.15s',
-              transform: dlHover ? 'scale(1.15)' : 'scale(1)',
-              cursor: 'pointer',
-              padding: '0 2px',
-            }}
-          >
-            ⬇
+        {(github1sUrl || isBlob) && (
+          <span className="octo-row-actions">
+            {github1sUrl && (
+              <a
+                href={github1sUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={e => e.stopPropagation()}
+                title={`Open ${label} in GitHub1s`}
+                aria-label={`Open ${label} in GitHub1s`}
+                className="octo-action-pill"
+              >
+                1s
+              </a>
+            )}
+            {isBlob && (
+              <button
+                type="button"
+                title="Download"
+                aria-label={`Download ${label}`}
+                onClick={e => {
+                  e.stopPropagation();
+                  if (onIconClick) onIconClick(e);
+                }}
+                className="octo-action-pill"
+                style={{ fontSize: '11px', padding: '1px 4px' }}
+              >
+                ⬇
+              </button>
+            )}
           </span>
         )}
       </div>
 
-      {/* Children */}
-      {isFolder && isOpen && (
-        <div style={{
-          marginTop: '2px',
-          marginLeft: '14px',
-          borderLeft: `1px solid ${cs.indent}`,
-          paddingLeft: '4px',
-        }}>
+      {isTree && isOpen && (
+        <div
+          style={{
+            marginTop: '2px',
+            marginLeft: '14px',
+            borderLeft: `1px solid ${CS.indent}`,
+            paddingLeft: '4px',
+          }}
+        >
           {children}
         </div>
       )}

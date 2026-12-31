@@ -1,7 +1,7 @@
 export interface GitHubTreeItem {
   path: string;
   mode: string;
-  type: 'blob' | 'tree';
+  type: 'blob' | 'tree' | 'commit';
   sha: string;
   size?: number;
   url: string;
@@ -17,7 +17,7 @@ export interface GitHubTreeResponse {
 export interface TreeNode {
   name: string;
   path: string;
-  type: 'blob' | 'tree';
+  type: 'blob' | 'tree' | 'commit';
   children: TreeNode[];
   additions?: number;
   deletions?: number;
@@ -31,7 +31,7 @@ export interface GitHubPullRequest {
   number: number;
   title: string;
   state: string;
-  head: { ref: string; sha: string };
+  head: { ref: string; sha: string; repo?: { full_name: string } | null };
   html_url: string;
 }
 
