@@ -283,4 +283,66 @@ describe('Sidebar Component', () => {
       expect(headerLink.getAttribute('href')).toBe('https://github1s.com/test-owner/test-repo/pull/43')
     );
   });
+
+  it('switches header 1s link when selecting another branch and resets override on URL navigation', async () => {
+    const { rerender } = render(
+      <Sidebar
+        owner="test-owner"
+        repo="test-repo"
+        location={{ pathname: '/test-owner/test-repo/blob/main/README.md', search: '', hash: '#L1-L5' }}
+      />
+    );
+
+    const headerLink = await screen.findByRole('link', { name: 'Open in GitHub1s' });
+    await waitFor(() =>
+      expect(headerLink.getAttribute('href')).toBe('https://github1s.com/test-owner/test-repo/blob/main/README.md#L1-L5')
+    );
+
+    const branchSelect = await screen.findByLabelText('Select branch');
+    fireEvent.change(branchSelect, { target: { value: 'dev' } });
+    expect(headerLink.getAttribute('href')).toBe('https://github1s.com/test-owner/test-repo/tree/dev');
+
+    rerender(
+      <Sidebar
+        owner="test-owner"
+        repo="test-repo"
+        location={{ pathname: '/test-owner/test-repo/blob/dev/src/index.ts', search: '', hash: '#L3' }}
+      />
+    );
+    await waitFor(() =>
+      expect(headerLink.getAttribute('href')).toBe('https://github1s.com/test-owner/test-repo/blob/dev/src/index.ts#L3')
+    );
+  });
+
+  it('does not leave pullsLoading stuck when switching back to Branches before PRs resolve', async () => {
+    let resolvePulls!: (value: unknown) => void;
+    let pullFetchCount = 0;
+    const origFetch = global.fetch;
+    global.fetch = jest.fn((url: string) => {
+      if (url.includes('/pulls') && pullFetchCount++ === 0) {
+        return new Promise(res => {
+          resolvePulls = res;
+        });
+      }
+      return (origFetch as jest.Mock)(url);
+    }) as jest.Mock;
+
+    try {
+      render(<Sidebar owner="test-owner" repo="test-repo" />);
+      await waitFor(() => expect(screen.getByTitle('Show open pull requests')).toBeTruthy());
+
+      // Start PR fetch, then cancel by switching back to Branches before it resolves
+      fireEvent.click(screen.getByTitle('Show open pull requests'));
+      await waitFor(() => expect(screen.getByText(/Loading pull requests/)).toBeTruthy());
+      fireEvent.click(screen.getByTitle('Show branches'));
+
+      resolvePulls({ ok: true, json: () => Promise.resolve(mockPulls) });
+
+      // Switching back to Pull Requests must re-trigger and finish loading
+      fireEvent.click(screen.getByTitle('Show open pull requests'));
+      await waitFor(() => expect(screen.getByText('#42 Add cool feature')).toBeTruthy());
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
 });

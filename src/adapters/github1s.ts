@@ -147,13 +147,18 @@ function splitRefAndPath(segments: string[], knownBranches: string[]): { ref: st
 
   if (knownBranches.length > 0) {
     // Match longest known branch first so `feat/foo` beats `feat` when both exist.
+    // Compare both raw and percent-encoded forms since GitHub pathnames encode `#`, spaces, etc.
     const sorted = [...knownBranches].sort((a, b) => b.length - a.length);
     for (const branch of sorted) {
-      if (joined === branch) {
+      const encoded = encodePathSegments(branch);
+      if (joined === branch || joined === encoded) {
         return { ref: branch, path: '' };
       }
       if (joined.startsWith(`${branch}/`)) {
         return { ref: branch, path: joined.slice(branch.length + 1) };
+      }
+      if (joined.startsWith(`${encoded}/`)) {
+        return { ref: branch, path: joined.slice(encoded.length + 1) };
       }
     }
   }
@@ -198,7 +203,7 @@ export function parseGitHubLocation(
     case 'pulls':
       return { kind: 'pulls' };
     case 'commit':
-      return rest.length > 0 ? { kind: 'commit', sha: rest.join('/') } : { kind: 'other' };
+      return rest[0] ? { kind: 'commit', sha: rest[0] } : { kind: 'other' };
     case 'commits':
       return { kind: 'commits', ref: rest.length > 0 ? rest.join('/') : undefined };
     case 'search': {
@@ -288,7 +293,10 @@ export function buildGitHub1sNodeUrl(params: BuildGitHub1sNodeUrlParams): string
   if (params.type === 'commit' || !params.ref || !params.path) {
     return null;
   }
-  const base = resolveGitHub1sBaseUrl(params.baseUrl);
+  const base =
+    params.baseUrl === DEFAULT_GITHUB1S_BASE_URL
+      ? DEFAULT_GITHUB1S_BASE_URL
+      : resolveGitHub1sBaseUrl(params.baseUrl);
   const route = params.type === 'tree' ? 'tree' : 'blob';
   return `${base}/${encodeURIComponent(params.owner)}/${encodeURIComponent(params.repo)}/${route}/${encodePathSegments(params.ref)}/${encodePathSegments(params.path)}`;
 }

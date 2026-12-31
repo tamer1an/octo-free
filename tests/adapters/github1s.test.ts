@@ -103,6 +103,20 @@ describe('parseGitHubLocation', () => {
       ref: 'feature/my-branch',
       path: 'src/components',
     });
+
+    expect(
+      parseGitHubLocation(
+        '/owner/repo/blob/feat/my%231/src/a.ts',
+        '',
+        '',
+        ['main', 'feat/my#1']
+      )
+    ).toEqual({
+      kind: 'blob',
+      ref: 'feat/my#1',
+      path: 'src/a.ts',
+      lineHash: '',
+    });
   });
 
   it('normalizes GitHub line and column range hashes and drops unrelated hashes', () => {

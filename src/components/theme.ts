@@ -4,8 +4,6 @@
 export const CS = {
   bg: '#1e1535',
   bgHeader: '#160f2b',
-  bgItem: 'rgba(255,255,255,0.04)',
-  bgItemHov: 'rgba(255,160,50,0.12)',
   orange: '#ff9f1c',
   amber: '#ffbf69',
   coral: '#ff6b6b',

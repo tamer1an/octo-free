@@ -4,8 +4,7 @@ import { CS } from './theme';
 
 interface TreeItemProps {
   label: string;
-  nodeType?: TreeNode['type'];
-  isFolder?: boolean;
+  nodeType: TreeNode['type'];
   children?: React.ReactNode;
   onClick?: () => void;
   onIconClick?: (e: React.MouseEvent) => void;
@@ -17,7 +16,6 @@ interface TreeItemProps {
 const TreeItem: React.FC<TreeItemProps> = ({
   label,
   nodeType,
-  isFolder,
   children,
   onClick,
   onIconClick,
@@ -28,10 +26,9 @@ const TreeItem: React.FC<TreeItemProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [hover, setHover] = useState(false);
 
-  const resolvedType: TreeNode['type'] = nodeType ?? (isFolder ? 'tree' : 'blob');
-  const isTree = resolvedType === 'tree';
-  const isBlob = resolvedType === 'blob';
-  const isSubmodule = resolvedType === 'commit';
+  const isTree = nodeType === 'tree';
+  const isBlob = nodeType === 'blob';
+  const isSubmodule = nodeType === 'commit';
 
   const icon = isSubmodule ? '📦' : isTree ? (isOpen ? '📂' : '📁') : '📄';
   const color = isSubmodule ? CS.submodule : isTree ? CS.folder : CS.file;

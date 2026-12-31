@@ -29,9 +29,9 @@
   - Verify: `npm test`, `npx tsc --noEmit`
   - Files: `src/options/Options.tsx`, `src/options/__tests__/Options.test.tsx`, `README.md`
 
-- [ ] Task 6: Browser E2E, Firefox build/lint, BackstopJS, and 5-axis code review
+- [x] Task 6: Browser E2E, Firefox build/lint, BackstopJS, and 5-axis code review
   - Acceptance: Real Chrome MV3 (`dist/`) + Firefox MV3 (`dist-firefox/`) mount on `github.com` with zero extension console errors; `web-ext lint` has 0 errors; `tests/functional/sidebar.test.ts` passes; visual check/screenshots verified.
   - Verify: `npm test`, `npm run test:e2e`, `npm run build`, `npm run build:firefox`, `npx --yes web-ext@latest lint --source-dir dist-firefox`, `npm run test:visual`
   - Files: `tests/functional/sidebar.test.ts`, `backstop.json`
 
-- [ ] Checkpoint 3: Complete — All acceptance criteria and Definition of Done verified.
+- [x] Checkpoint 3: Complete — All acceptance criteria and Definition of Done verified.

@@ -111,6 +111,8 @@ const Sidebar: React.FC<SidebarProps> = ({ owner, repo, location }) => {
     search: '',
     hash: '',
   };
+  const latestLocationRef = useRef<SidebarLocation>(effectiveLocation);
+  latestLocationRef.current = effectiveLocation;
 
   const parsedLocation = useMemo(
     () => parseGitHubLocation(effectiveLocation.pathname, effectiveLocation.search, effectiveLocation.hash, branches),
@@ -238,6 +240,7 @@ const Sidebar: React.FC<SidebarProps> = ({ owner, repo, location }) => {
     });
     return () => {
       cancelled = true;
+      setPullsLoading(false);
     };
   }, [mode, owner, repo]);
 
@@ -258,10 +261,11 @@ const Sidebar: React.FC<SidebarProps> = ({ owner, repo, location }) => {
         const branchNames = branchData.map(b => b.name);
         setBranches(branchNames);
 
+        const currentLoc = latestLocationRef.current;
         const initialLoc = parseGitHubLocation(
-          effectiveLocation.pathname,
-          effectiveLocation.search,
-          effectiveLocation.hash,
+          currentLoc.pathname,
+          currentLoc.search,
+          currentLoc.hash,
           branchNames
         );
         const urlRef =
@@ -420,6 +424,23 @@ const Sidebar: React.FC<SidebarProps> = ({ owner, repo, location }) => {
       </TreeItem>
     ));
 
+  const displayedTree = useMemo(
+    () => (docsFilterOn ? filterDocsAndConfigTree(tree) : tree),
+    [tree, docsFilterOn]
+  );
+
+  const allFiles = useMemo(() => {
+    const files: TreeNode[] = [];
+    const collect = (nodes: TreeNode[]) => {
+      for (const n of nodes) {
+        if (n.type === 'blob') files.push(n);
+        if (n.children) collect(n.children);
+      }
+    };
+    collect(displayedTree);
+    return files;
+  }, [displayedTree]);
+
   if (!isOpen) {
     return (
       <button
@@ -460,16 +481,6 @@ const Sidebar: React.FC<SidebarProps> = ({ owner, repo, location }) => {
     );
   }
 
-  const getAllFiles = (nodes: TreeNode[]): TreeNode[] => {
-    let files: TreeNode[] = [];
-    nodes.forEach(n => {
-      if (n.type === 'blob') files.push(n);
-      if (n.children) files = files.concat(getAllFiles(n.children));
-    });
-    return files;
-  };
-  const displayedTree = docsFilterOn ? filterDocsAndConfigTree(tree) : tree;
-  const allFiles = getAllFiles(displayedTree);
   const trimmedSearch = searchQuery.trim();
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -541,7 +552,8 @@ const Sidebar: React.FC<SidebarProps> = ({ owner, repo, location }) => {
                 color: CS.amber,
                 border: `1px solid ${CS.border}`,
                 borderRadius: '8px',
-                padding: '4px 8px',
+                padding: '4px 9px',
+                minHeight: '26px',
                 fontWeight: 800,
                 fontSize: '12px',
                 fontFamily: CS.font,
