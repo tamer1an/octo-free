@@ -11,6 +11,11 @@ dist-firefox/
 octofree-firefox.zip
 *.b64
 
+# BackstopJS ephemeral test outputs
+backstop_data/bitmaps_test/
+backstop_data/html_report/
+backstop_data/ci_report/
+
 # Created by https://www.gitignore.io
 
 ### OSX ###

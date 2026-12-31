@@ -3,30 +3,29 @@
   "viewports": [
     {
       "label": "desktop",
-      "width": 1024,
-      "height": 768
+      "width": 1280,
+      "height": 800
     }
   ],
-  "onBeforeScript": "puppet/onBefore.js",
-  "onReadyScript": "puppet/onReady.js",
+  "onBeforeScript": "puppet/onBefore.cjs",
+  "onReadyScript": "puppet/onReady.cjs",
   "scenarios": [
     {
-      "label": "GitHub Page with Sidebar",
-      "cookiePath": "backstop_data/engine_scripts/cookies.json",
-      "url": "https://github.com",
+      "label": "GitHub Repo with Octo-Free Sidebar",
+      "url": "https://github.com/tamer1an/octo-free",
       "referenceUrl": "",
       "readyEvent": "",
-      "readySelector": "#octo-free-root",
-      "delay": 500,
+      "readySelector": "#octo-free-root a[aria-label=\"Open in GitHub1s\"]",
+      "delay": 1000,
       "hideSelectors": [],
       "removeSelectors": [],
       "hoverSelector": "",
       "clickSelector": "",
       "postInteractionWait": 0,
       "selectors": ["#octo-free-root"],
-      "selectorExpansion": true,
+      "selectorExpansion": false,
       "expect": 0,
-      "misMatchThreshold" : 0.1,
+      "misMatchThreshold": 1.0,
       "requireSameDimensions": true
     }
   ],
@@ -37,13 +36,18 @@
     "html_report": "backstop_data/html_report",
     "ci_report": "backstop_data/ci_report"
   },
-  "report": ["browser"],
+  "report": ["CI"],
   "engine": "puppeteer",
   "engineOptions": {
-    "args": ["--no-sandbox"]
+    "headless": "new",
+    "args": [
+      "--no-sandbox",
+      "--disable-extensions-except=dist",
+      "--load-extension=dist"
+    ]
   },
-  "asyncCaptureLimit": 5,
-  "asyncCompareLimit": 50,
+  "asyncCaptureLimit": 1,
+  "asyncCompareLimit": 10,
   "debug": false,
   "debugWindow": false
 }

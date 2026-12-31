@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "jest --config jest.config.cjs",
     "test:e2e": "jest --config jest.e2e.config.cjs",
-    "test:visual": "backstop test"
+    "test:visual": "backstop test --config=backstop.config.cjs"
   },
   "dependencies": {
     "react": "^18.2.0",

@@ -18,7 +18,7 @@
   "content_scripts": [
     {
       "js": [
-        "assets/index.tsx-loader-g4TZQxvD.js"
+        "assets/index.tsx-loader-C5xPgsnj.js"
       ],
       "matches": [
         "https://github.com/*"
@@ -35,8 +35,8 @@
         "https://github.com/*"
       ],
       "resources": [
-        "assets/github-BsiDtH7R.js",
-        "assets/index.tsx-By47dbSO.js"
+        "assets/github1s-CbHO0eaW.js",
+        "assets/index.tsx-DDabIB3H.js"
       ],
       "use_dynamic_url": false
     }
