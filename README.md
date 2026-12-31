@@ -6,6 +6,9 @@ Features:
 • Branch switcher — switch between any branch directly from the sidebar
 • File search — quickly locate files by name using autocomplete
 • File download — download any individual file with one click on file ico
+• Pull Request review mode — browse open PRs, changed files with +/- diff stats, and jump straight to file diffs
+• Docs & agent-config filter — toggle 👁️ to focus on markdown docs and AI agent config folders (.claude, .github, .cursor, etc.)
+• GitHub1s (VS Code Web) integration — open the current repo, branch, file + line selection (#L..), pull request, commit, tree folder, or code search directly in GitHub1s (`1s ↗`), with optional custom instance URL in Options
 • GitHub token support — set a Personal Access Token in Options to avoid 
   API rate limits and access private repositories
 

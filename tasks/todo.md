@@ -24,7 +24,7 @@
 
 - [x] Checkpoint 2: Core Integration — `npx tsc --noEmit`, `npm test`, `npm run build` pass.
 
-- [ ] Task 5: Add GitHub1s Instance URL configuration to `src/options/Options.tsx` with tests and update `README.md`
+- [x] Task 5: Add GitHub1s Instance URL configuration to `src/options/Options.tsx` with tests and update `README.md`
   - Acceptance: Valid `https:` URLs save to `chrome.storage.sync` (`github1sBaseUrl`), invalid schemes (`javascript:`, `http://evil.com`) show inline error without saving, Reset restores `https://github1s.com`.
   - Verify: `npm test`, `npx tsc --noEmit`
   - Files: `src/options/Options.tsx`, `src/options/__tests__/Options.test.tsx`, `README.md`
