@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { webcrypto } from 'crypto';
 import { TextEncoder, TextDecoder } from 'util';
 import Sidebar from '../Sidebar';
@@ -19,10 +19,16 @@ Object.defineProperty(global, 'chrome', {
     storage: {
       sync: {
         get: jest.fn((_keys, cb) => cb({ githubToken: 'mock-token' })),
+        set: jest.fn((_obj, cb) => cb?.()),
+        remove: jest.fn((_key, cb) => cb?.()),
       },
       local: {
         get: jest.fn((_keys, cb) => cb({})),
         set: jest.fn(),
+      },
+      onChanged: {
+        addListener: jest.fn(),
+        removeListener: jest.fn(),
       },
     },
     runtime: {
@@ -32,7 +38,20 @@ Object.defineProperty(global, 'chrome', {
 });
 
 const mockPulls = [
-  { number: 42, title: 'Add cool feature', state: 'open', head: { ref: 'feature-branch', sha: 'abc' }, html_url: '' },
+  {
+    number: 42,
+    title: 'Add cool feature',
+    state: 'open',
+    head: { ref: 'feature-branch', sha: 'abc', repo: { full_name: 'fork-user/test-repo' } },
+    html_url: '',
+  },
+  {
+    number: 43,
+    title: 'Second PR',
+    state: 'open',
+    head: { ref: 'second-branch', sha: 'def', repo: { full_name: 'test-owner/test-repo' } },
+    html_url: '',
+  },
 ];
 
 const mockPrFiles = [
@@ -47,6 +66,7 @@ const mockRepoTree = {
     { path: 'src/App.tsx', mode: '100644', type: 'blob', sha: '3' },
     { path: '.claude/settings.json', mode: '100644', type: 'blob', sha: '4' },
     { path: 'docs/guide.md', mode: '100644', type: 'blob', sha: '5' },
+    { path: 'agent-skills', mode: '160000', type: 'commit', sha: '6' },
   ],
 };
 
@@ -61,6 +81,9 @@ global.fetch = jest.fn((url: string) => {
   }
   if (url.includes('/git/trees/')) {
     return Promise.resolve({ ok: true, json: () => Promise.resolve(mockRepoTree) });
+  }
+  if (url.includes('/branches')) {
+    return Promise.resolve({ ok: true, json: () => Promise.resolve([{ name: 'main' }, { name: 'dev' }]) });
   }
   return Promise.resolve({ ok: true, json: () => Promise.resolve([{ name: 'main' }]) });
 }) as jest.Mock;
@@ -167,5 +190,97 @@ describe('Sidebar Component', () => {
     fireEvent.keyDown(document, { key: '/' });
     expect(document.activeElement).toBe(other);
     document.body.removeChild(other);
+  });
+
+  it('builds contextual header and per-item GitHub1s links across branches, blobs, and PRs', async () => {
+    render(
+      <Sidebar
+        owner="test-owner"
+        repo="test-repo"
+        location={{ pathname: '/test-owner/test-repo/blob/dev/src/index.ts', search: '', hash: '#L10C2-L20C8' }}
+      />
+    );
+
+    const headerLink = await screen.findByRole('link', { name: 'Open in GitHub1s' });
+    await waitFor(() =>
+      expect(headerLink.getAttribute('href')).toBe(
+        'https://github1s.com/test-owner/test-repo/blob/dev/src/index.ts#L10-L20'
+      )
+    );
+
+    // Per-item link for file uses active branch ('dev')
+    const file1s = await screen.findByRole('link', { name: 'Open README.md in GitHub1s' });
+    expect(file1s.getAttribute('href')).toBe('https://github1s.com/test-owner/test-repo/blob/dev/README.md');
+    expect(file1s.getAttribute('target')).toBe('_blank');
+    expect(file1s.getAttribute('rel')).toContain('noopener');
+
+    // Submodule renders without a 1s blob link
+    expect(screen.getByText('agent-skills')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Open agent-skills in GitHub1s' })).toBeFalsy();
+
+    // Switch to Pull Requests mode -> header link switches to PR #42 and file 1s targets fork repo
+    fireEvent.click(screen.getByTitle('Show open pull requests'));
+    await waitFor(() =>
+      expect(headerLink.getAttribute('href')).toBe('https://github1s.com/test-owner/test-repo/pull/42')
+    );
+    await waitFor(() => expect(screen.getByText('+12')).toBeTruthy());
+    const prFile1s = screen.getByRole('link', { name: 'Open README.md in GitHub1s' });
+    expect(prFile1s.getAttribute('href')).toBe('https://github1s.com/fork-user/test-repo/blob/feature-branch/README.md');
+  });
+
+  it('shows a Search code in GitHub1s link when typing in search and respects custom base URL', async () => {
+    (chrome.storage.sync.get as jest.Mock).mockImplementation((_keys, cb) =>
+      cb({ githubToken: 'mock-token', github1sBaseUrl: 'https://ide.example.com/' })
+    );
+
+    render(<Sidebar owner="test-owner" repo="test-repo" />);
+    const search = (await screen.findByPlaceholderText(/Search files/)) as HTMLInputElement;
+
+    fireEvent.change(search, { target: { value: 'useEffect' } });
+    const search1s = await screen.findByRole('link', { name: /Search code .* in GitHub1s/i });
+    expect(search1s.getAttribute('href')).toBe('https://ide.example.com/test-owner/test-repo/search?q=useEffect');
+  });
+
+  it('does not trigger file navigation when clicking a row 1s link and reacts to storage.onChanged', async () => {
+    (chrome.storage.sync.get as jest.Mock).mockImplementation((_keys, cb) =>
+      cb({ githubToken: 'mock-token' })
+    );
+
+    render(<Sidebar owner="test-owner" repo="test-repo" />);
+    const file1s = await screen.findByRole('link', { name: 'Open README.md in GitHub1s' });
+
+    const dispatchSpy = jest.spyOn(HTMLAnchorElement.prototype, 'dispatchEvent');
+    fireEvent.click(file1s);
+    expect(dispatchSpy.mock.instances.every(el => el === (file1s as unknown))).toBe(true);
+    dispatchSpy.mockRestore();
+
+    const calls = (chrome.storage.onChanged.addListener as jest.Mock).mock.calls;
+    const listener = calls[calls.length - 1]?.[0];
+    expect(listener).toBeDefined();
+    act(() => {
+      listener({ github1sBaseUrl: { newValue: 'https://github.dev' } }, 'sync');
+    });
+
+    await waitFor(() =>
+      expect(file1s.getAttribute('href')).toBe('https://github.dev/test-owner/test-repo/blob/main/README.md')
+    );
+  });
+
+  it('selects the matching PR from the GitHub URL when switching to Pull Requests mode', async () => {
+    render(
+      <Sidebar
+        owner="test-owner"
+        repo="test-repo"
+        location={{ pathname: '/test-owner/test-repo/pull/43', search: '', hash: '' }}
+      />
+    );
+
+    await waitFor(() => expect(screen.getByTitle('Show open pull requests')).toBeTruthy());
+    fireEvent.click(screen.getByTitle('Show open pull requests'));
+
+    const headerLink = screen.getByRole('link', { name: 'Open in GitHub1s' });
+    await waitFor(() =>
+      expect(headerLink.getAttribute('href')).toBe('https://github1s.com/test-owner/test-repo/pull/43')
+    );
   });
 });

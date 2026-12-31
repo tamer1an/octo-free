@@ -12,17 +12,17 @@
 
 - [x] Checkpoint 1: Foundation — `npx tsc --noEmit` and `npm test` pass.
 
-- [ ] Task 3: Add Turbo/popstate SPA navigation handling and reserved-path guard in `src/content/index.tsx`
+- [x] Task 3: Add Turbo/popstate SPA navigation handling and reserved-path guard in `src/content/index.tsx`
   - Acceptance: Single `#octo-free-root` instance; updates repo & URL context on `turbo:load`/`popstate`/`hashchange`; does not inject on non-repo GitHub pages like `/settings/tokens`.
   - Verify: `npx tsc --noEmit`, unit tests for route matching, and live Chrome verification
   - Files: `src/content/index.tsx`, `src/adapters/github1s.ts`
 
-- [ ] Task 4: Add contextual GitHub1s launch button, search-code bridge, and per-item `1s` links in `Sidebar.tsx` and `TreeItem.tsx`
+- [x] Task 4: Add contextual GitHub1s launch button, search-code bridge, and per-item `1s` links in `Sidebar.tsx` and `TreeItem.tsx`
   - Acceptance: Header `1s` link reflects PR mode, branch mode, or active page context (`#L..`, commit, etc.); search input offers "Search code in GitHub1s" when query is non-empty; `TreeItem` shows accessible `1s` link for blobs/trees and `📦` for submodules; base URL updates reactively from `chrome.storage.sync`.
   - Verify: `npm test -- src/components/__tests__/Sidebar.test.tsx`, `npx tsc --noEmit`, `npm run build`
   - Files: `src/components/Sidebar.tsx`, `src/components/TreeItem.tsx`, `src/components/__tests__/Sidebar.test.tsx`
 
-- [ ] Checkpoint 2: Core Integration — `npx tsc --noEmit`, `npm test`, `npm run build` pass.
+- [x] Checkpoint 2: Core Integration — `npx tsc --noEmit`, `npm test`, `npm run build` pass.
 
 - [ ] Task 5: Add GitHub1s Instance URL configuration to `src/options/Options.tsx` with tests and update `README.md`
   - Acceptance: Valid `https:` URLs save to `chrome.storage.sync` (`github1sBaseUrl`), invalid schemes (`javascript:`, `http://evil.com`) show inline error without saving, Reset restores `https://github1s.com`.
