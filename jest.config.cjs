@@ -2,5 +2,5 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
-  testPathIgnorePatterns: ['/node_modules/', '/tests/functional/'],
+  testPathIgnorePatterns: ['/node_modules/', '/tests/functional/', '/agent-skills/'],
 };
